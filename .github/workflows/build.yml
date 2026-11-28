@@ -9,6 +9,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - name: Organize files
         run: |
           mkdir -p lib/screens tool assets
@@ -21,19 +22,38 @@ jobs:
           if [ -f patch_platforms.py ]; then mv patch_platforms.py tool/; fi
           if [ -f icon.png ]; then mv icon.png assets/; fi
           ls -R lib tool assets
+
       - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: '17' }
+        with:
+          distribution: temurin
+          java-version: '17'
+
       - uses: subosito/flutter-action@v2
-        with: { channel: stable, cache: true }
+        with:
+          channel: stable
+          cache: true
+
       - name: Create platform folders
         run: |
           cp pubspec.yaml /tmp/pubspec.yaml && cp -r lib /tmp/lib
           flutter create --platforms=android,ios --org com.savel --project-name friends_chat .
           cp /tmp/pubspec.yaml pubspec.yaml && rm -rf lib && cp -r /tmp/lib lib && rm -rf test
+
       - run: python3 tool/patch_platforms.py
+
       - run: flutter pub get
+
+      - name: Raise old compileSdk in plugins
+        run: |
+          for f in $(find "$HOME/.pub-cache/hosted/pub.dev" \( -path '*/android/build.gradle' -o -path '*/android/build.gradle.kts' \)); do
+            sed -i -E 's/(compileSdk(Version)?[ =]+)(2[0-9]|3[0-3])\b/\136/' "$f"
+          done
+          grep -rn "compileSdk" "$HOME/.pub-cache/hosted/pub.dev"/flutter_webrtc-*/android/build.gradle || true
+
       - run: dart run flutter_launcher_icons
+
       - run: flutter build apk --release
+
       - uses: actions/upload-artifact@v4
         with:
           name: FriendsChat-android-apk
