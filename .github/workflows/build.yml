@@ -1,0 +1,40 @@
+name: Build Android
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Organize files
+        run: |
+          mkdir -p lib/screens tool assets
+          for f in api models util state call main widgets; do
+            if [ -f "$f.dart" ]; then mv "$f.dart" lib/; fi
+          done
+          for f in auth_screen chats_screen search_screen chat_screen circle_recorder profile_screen call_overlay media_bubbles; do
+            if [ -f "$f.dart" ]; then mv "$f.dart" lib/screens/; fi
+          done
+          if [ -f patch_platforms.py ]; then mv patch_platforms.py tool/; fi
+          if [ -f icon.png ]; then mv icon.png assets/; fi
+          ls -R lib tool assets
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - name: Create platform folders
+        run: |
+          cp pubspec.yaml /tmp/pubspec.yaml && cp -r lib /tmp/lib
+          flutter create --platforms=android,ios --org com.savel --project-name friends_chat .
+          cp /tmp/pubspec.yaml pubspec.yaml && rm -rf lib && cp -r /tmp/lib lib && rm -rf test
+      - run: python3 tool/patch_platforms.py
+      - run: flutter pub get
+      - run: dart run flutter_launcher_icons
+      - run: flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FriendsChat-android-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
