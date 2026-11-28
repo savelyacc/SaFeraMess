@@ -1,0 +1,33 @@
+name: friends_chat
+description: Friends Chat — приложение для общения с друзьями
+publish_to: 'none'
+version: 2.0.0+1
+
+environment:
+  sdk: '>=3.3.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.2.2
+  shared_preferences: ^2.3.2
+  flutter_webrtc: ^0.12.5
+  record: ^5.1.2
+  audioplayers: ^6.1.0
+  video_player: ^2.9.2
+  camera: ^0.11.0+2
+  image_picker: ^1.1.2
+  path_provider: ^2.1.4
+  wakelock_plus: ^1.2.8
+
+dev_dependencies:
+  flutter_launcher_icons: ^0.14.1
+
+flutter:
+  uses-material-design: true
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/icon.png"
+  remove_alpha_ios: true
