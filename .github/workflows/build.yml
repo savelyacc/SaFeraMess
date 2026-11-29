@@ -13,7 +13,7 @@ jobs:
       - name: Organize files
         run: |
           mkdir -p lib/screens tool assets
-          for f in api models util state call main widgets; do
+          for f in api models util state call main widgets theme; do
             if [ -f "$f.dart" ]; then mv "$f.dart" lib/; fi
           done
           for f in auth_screen chats_screen search_screen chat_screen circle_recorder profile_screen call_overlay media_bubbles; do
