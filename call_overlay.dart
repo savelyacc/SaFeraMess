@@ -36,8 +36,10 @@ class CallOverlay extends StatelessWidget {
             : c.status;
 
     return Material(
-      color: const Color(0xFF16141F),
-      child: Stack(
+      color: Colors.transparent,
+      child: Container(
+        decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1F1B3A), Color(0xFF0D0C14)])),
+        child: Stack(
         fit: StackFit.expand,
         children: [
           if (showRemoteVideo) RTCVideoView(c.remoteRenderer, objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitCover),
@@ -47,7 +49,7 @@ class CallOverlay extends StatelessWidget {
                 const SizedBox(height: 40),
                 if (!showRemoteVideo) ...[
                   const SizedBox(height: 40),
-                  Avatar(name: peer?.name ?? c.peer ?? '?', v: peer?.avatarV ?? 0, size: 120),
+                  Container(decoration: const BoxDecoration(shape: BoxShape.circle, boxShadow: [BoxShadow(color: Color(0x736C5CE7), blurRadius: 40, offset: Offset(0, 10))]), child: Avatar(name: peer?.name ?? c.peer ?? '?', label: peer?.displayName, v: peer?.avatarV ?? 0, size: 170, round: true)),
                 ],
                 const SizedBox(height: 16),
                 Text(c.peerDisplay ?? c.peer ?? '', style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w600, shadows: [Shadow(blurRadius: 6, color: Colors.black54)])),
@@ -98,6 +100,7 @@ class CallOverlay extends StatelessWidget {
               ),
             ),
         ],
+      ),
       ),
     );
   }

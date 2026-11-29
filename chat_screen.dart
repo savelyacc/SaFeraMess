@@ -8,6 +8,7 @@ import 'package:record/record.dart';
 import '../api.dart';
 import '../models.dart';
 import '../state.dart';
+import '../theme.dart';
 import '../util.dart';
 import '../widgets.dart';
 import 'circle_recorder.dart';
@@ -194,121 +195,191 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   // ---------------- вёрстка ----------------
-  Widget _dayChip(int ts) => Center(
+  Widget _datePill(int ts) => Center(
         child: Container(
-          margin: const EdgeInsets.symmetric(vertical: 8),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-          decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(12)),
-          child: Text(fmtDay(ts), style: const TextStyle(fontSize: 12)),
+          margin: const EdgeInsets.fromLTRB(0, 10, 0, 6),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+          decoration: BoxDecoration(color: const Color(0x4D000000), borderRadius: BorderRadius.circular(14)),
+          child: Text(fmtDay(ts), style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w500)),
         ),
       );
 
-  Widget _bubble(Msg m) {
-    final cs = Theme.of(context).colorScheme;
+  Widget _bubble(Msg m, Msg? prev, Msg? next) {
+    final pal = app.pal;
     final mine = m.from.toLowerCase() == app.meKey;
-    final circle = m.vnote != null;
-    final meta = Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(fmtTime(m.ts), style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
-        if (mine && !_isGeneral) ...[
-          const SizedBox(width: 3),
-          Icon(m.read ? Icons.done_all : Icons.done, size: 14, color: m.read ? Colors.blue : cs.onSurfaceVariant),
+    final newGroup = prev == null || prev.from != m.from || !sameDay(prev.ts, m.ts);
+    final tail = next == null || next.from != m.from || !sameDay(next.ts, m.ts);
+    final isCircle = m.vnote != null;
+    final showTicks = mine && !_isGeneral;
+
+    const r = Radius.circular(18), t = Radius.circular(6);
+    final radius = BorderRadius.only(
+      topLeft: r,
+      topRight: r,
+      bottomLeft: (!mine && tail) ? t : r,
+      bottomRight: (mine && tail) ? t : r,
+    );
+
+    Widget meta({bool onVideo = false}) {
+      final timeColor = onVideo ? Colors.white : (mine ? pal.timeMine : pal.time);
+      final child = Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(fmtTime(m.ts), style: TextStyle(fontSize: 11, height: 14 / 11, color: timeColor)),
+          if (showTicks) ...[
+            const SizedBox(width: 3),
+            Icon(m.read ? Icons.done_all : Icons.done, size: 14, color: m.read ? const Color(0xFF34A8F0) : (onVideo ? Colors.white : pal.timeMine.withAlpha(190))),
+          ],
         ],
-      ],
-    );
-    Widget body;
-    if (m.voice != null) {
-      body = VoiceBubble(media: m.voice!, mine: mine);
-    } else if (circle) {
-      body = VNoteBubble(media: m.vnote!);
-    } else {
-      body = Text(m.text, style: const TextStyle(fontSize: 16));
+      );
+      if (!onVideo) return child;
+      return Container(padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1), decoration: BoxDecoration(color: const Color(0x73000000), borderRadius: BorderRadius.circular(10)), child: child);
     }
-    final content = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (_isGeneral && !mine)
-          Padding(padding: const EdgeInsets.only(bottom: 2), child: Text(m.fromDisplay, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: cs.primary))),
-        if (m.replyTo != null)
-          Container(
-            margin: const EdgeInsets.only(bottom: 4),
-            padding: const EdgeInsets.only(left: 8, top: 2, bottom: 2),
-            decoration: BoxDecoration(border: Border(left: BorderSide(color: cs.primary, width: 3))),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('${m.replyTo!['from'] ?? ''}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: cs.primary)),
-                Text('${m.replyTo!['text'] ?? ''}', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13)),
-              ],
-            ),
-          ),
-        body,
-        const SizedBox(height: 2),
-        Align(alignment: Alignment.centerRight, child: meta),
-      ],
-    );
-    return Align(
-      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
-      child: GestureDetector(
-        onLongPress: () => _menu(m),
-        child: Container(
-          margin: const EdgeInsets.symmetric(vertical: 2),
-          constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * .8),
-          padding: circle ? EdgeInsets.zero : const EdgeInsets.fromLTRB(10, 6, 10, 4),
-          decoration: circle
-              ? null
-              : BoxDecoration(
-                  color: mine ? cs.primaryContainer : cs.surfaceContainerHighest,
-                  borderRadius: BorderRadius.only(
-                    topLeft: const Radius.circular(16),
-                    topRight: const Radius.circular(16),
-                    bottomLeft: Radius.circular(mine ? 16 : 4),
-                    bottomRight: Radius.circular(mine ? 4 : 16),
+
+    final children = <Widget>[];
+    if (_isGeneral && !mine) {
+      children.add(Padding(
+        padding: const EdgeInsets.only(bottom: 2),
+        child: Text(m.fromDisplay, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: nameColor(m.from))),
+      ));
+    }
+    if (m.replyTo != null) {
+      final accent = mine ? pal.tick : pal.accent;
+      children.add(Container(
+        margin: const EdgeInsets.fromLTRB(0, 2, 0, 4),
+        padding: const EdgeInsets.fromLTRB(8, 3, 8, 3),
+        decoration: BoxDecoration(
+          color: mine ? pal.quoteMine : pal.quoteOther,
+          border: Border(left: BorderSide(color: accent, width: 2)),
+          borderRadius: const BorderRadius.only(topLeft: Radius.circular(4), bottomLeft: Radius.circular(4), topRight: Radius.circular(6), bottomRight: Radius.circular(6)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('${m.replyTo!['from'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: accent)),
+            Text('${m.replyTo!['text'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, color: pal.textMuted)),
+          ],
+        ),
+      ));
+    }
+
+    if (m.voice != null) {
+      children.add(VoiceBubble(media: m.voice!, mine: mine));
+      children.add(Align(alignment: Alignment.centerRight, child: meta()));
+    } else if (isCircle) {
+      children.add(Stack(children: [
+        VNoteBubble(media: m.vnote!),
+        Positioned(right: 8, bottom: 8, child: meta(onVideo: true)),
+      ]));
+    } else {
+      final spacer = showTicks ? 62.0 : 44.0;
+      children.add(Stack(children: [
+        Text.rich(
+          TextSpan(children: [
+            TextSpan(text: m.text),
+            WidgetSpan(alignment: PlaceholderAlignment.bottom, child: SizedBox(width: spacer, height: 14)),
+          ]),
+          style: TextStyle(fontSize: 16, height: 1.35, color: pal.text),
+        ),
+        Positioned(right: 0, bottom: 0, child: meta()),
+      ]));
+    }
+
+    return Padding(
+      padding: EdgeInsets.only(top: newGroup ? 8 : 0, bottom: 2),
+      child: Align(
+        alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+        child: GestureDetector(
+          onLongPress: () => _menu(m),
+          child: Container(
+            constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * .78),
+            padding: isCircle ? EdgeInsets.zero : const EdgeInsets.fromLTRB(12, 6, 12, 6),
+            decoration: isCircle
+                ? null
+                : BoxDecoration(
+                    color: mine ? pal.msgMineBg : pal.msgBg,
+                    borderRadius: radius,
+                    boxShadow: const [BoxShadow(color: Color(0x21000000), offset: Offset(0, 1), blurRadius: 1)],
                   ),
-                ),
-          child: content,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: children),
+          ),
         ),
       ),
     );
   }
 
   Widget _replyBar() {
-    final cs = Theme.of(context).colorScheme;
+    final pal = app.pal;
     final m = _reply!;
     return Container(
-      color: cs.surfaceContainerHighest,
+      margin: const EdgeInsets.symmetric(horizontal: 8),
       padding: const EdgeInsets.fromLTRB(12, 6, 4, 6),
+      decoration: BoxDecoration(
+        color: pal.sidebarBg,
+        border: Border(left: BorderSide(color: pal.accent, width: 3)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+      ),
       child: Row(
         children: [
-          Icon(Icons.reply, color: cs.primary),
-          const SizedBox(width: 8),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(m.fromDisplay, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: cs.primary)),
-                Text(m.preview, maxLines: 1, overflow: TextOverflow.ellipsis),
+                Text(m.fromDisplay, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: pal.accent)),
+                Text(m.preview, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, color: pal.textMuted)),
               ],
             ),
           ),
-          IconButton(icon: const Icon(Icons.close), onPressed: () => setState(() => _reply = null)),
+          IconBtn(icon: Icons.close, color: pal.textMuted, onTap: () => setState(() => _reply = null)),
         ],
       ),
     );
   }
 
+  Widget _roundBtn(IconData icon, VoidCallback? onTap, {Color? bg}) {
+    final pal = app.pal;
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 48,
+        height: 48,
+        decoration: BoxDecoration(
+          color: bg ?? pal.accent,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: const [BoxShadow(color: Color(0x40000000), offset: Offset(0, 1), blurRadius: 3)],
+        ),
+        child: Icon(icon, color: Colors.white, size: 24),
+      ),
+    );
+  }
+
   Widget _inputBar() {
-    final cs = Theme.of(context).colorScheme;
+    final pal = app.pal;
+    final shadow = const [BoxShadow(color: Color(0x2E000000), offset: Offset(0, 1), blurRadius: 2)];
     if (_recording) {
       return Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          IconButton(icon: const Icon(Icons.delete_outline), color: cs.error, onPressed: () => _stopRec(false)),
-          const Icon(Icons.fiber_manual_record, color: Colors.red, size: 14),
-          const SizedBox(width: 6),
-          Expanded(child: Text(fmtDur(_recSec), style: const TextStyle(fontSize: 16))),
-          IconButton.filled(icon: const Icon(Icons.send), onPressed: () => _stopRec(true)),
+          Expanded(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+              decoration: BoxDecoration(color: pal.sidebarBg, borderRadius: BorderRadius.circular(24), boxShadow: shadow),
+              child: Row(
+                children: [
+                  const Icon(Icons.fiber_manual_record, color: Color(0xFFE53935), size: 14),
+                  const SizedBox(width: 10),
+                  Text(fmtDur(_recSec), style: TextStyle(fontSize: 16, color: pal.text)),
+                  const Spacer(),
+                  GestureDetector(
+                    onTap: () => _stopRec(false),
+                    child: Text('Отмена', style: TextStyle(fontSize: 15, color: pal.accent, fontWeight: FontWeight.w600)),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          _roundBtn(Icons.arrow_upward, () => _stopRec(true)),
         ],
       );
     }
@@ -317,31 +388,32 @@ class _ChatScreenState extends State<ChatScreen> {
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         Expanded(
-          child: TextField(
-            controller: _text,
-            minLines: 1,
-            maxLines: 5,
-            maxLength: 2000,
-            textCapitalization: TextCapitalization.sentences,
-            onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(
-              hintText: 'Сообщение',
-              counterText: '',
-              filled: true,
-              fillColor: cs.surfaceContainerHighest,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide.none),
+          child: Container(
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(24), boxShadow: shadow),
+            child: TextField(
+              controller: _text,
+              minLines: 1,
+              maxLines: 5,
+              maxLength: 2000,
+              textCapitalization: TextCapitalization.sentences,
+              onChanged: (_) => setState(() {}),
+              style: TextStyle(fontSize: 16, color: pal.text),
+              cursorColor: pal.accent,
+              decoration: InputDecoration(
+                hintText: 'Сообщение',
+                hintStyle: TextStyle(color: pal.textMuted),
+                counterText: '',
+                filled: true,
+                fillColor: pal.sidebarBg,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide.none),
+              ),
             ),
           ),
         ),
-        const SizedBox(width: 4),
-        if (hasText)
-          IconButton.filled(icon: const Icon(Icons.send), onPressed: _sendText)
-        else if (!_isGeneral) ...[
-          IconButton(icon: const Icon(Icons.videocam_outlined), tooltip: 'Кружок', onPressed: _openCircle),
-          IconButton.filled(icon: const Icon(Icons.mic), tooltip: 'Голосовое', onPressed: _startRec),
-        ] else
-          IconButton.filled(icon: const Icon(Icons.send), onPressed: null),
+        if (!_isGeneral && !hasText) IconBtn(icon: Icons.motion_photos_on_outlined, size: 26, color: pal.textMuted, tooltip: 'Кружок', onTap: _openCircle),
+        const SizedBox(width: 2),
+        if (hasText || _isGeneral) _roundBtn(Icons.arrow_upward, hasText ? _sendText : null) else _roundBtn(Icons.mic_none, _startRec),
       ],
     );
   }
@@ -351,25 +423,27 @@ class _ChatScreenState extends State<ChatScreen> {
     return ListenableBuilder(
       listenable: app,
       builder: (context, _) {
+        final pal = app.pal;
         final list = app.msgs[key] ?? const <Msg>[];
         final peer = _peer;
         final online = app.online.contains(key);
+        final status = _isGeneral ? 'все участники' : online ? 'в сети' : (peer != null && peer.username.isNotEmpty ? '@${peer.username}' : '');
         return Scaffold(
-          appBar: AppBar(
-            titleSpacing: 0,
+          backgroundColor: pal.chatBg,
+          appBar: AppHeader(
+            leading: IconBtn(icon: Icons.arrow_back_ios_new, size: 20, onTap: () => Navigator.pop(context)),
             title: Row(
               children: [
-                Avatar(name: _isGeneral ? 'general' : (peer?.name ?? key), v: peer?.avatarV ?? 0, size: 38, group: _isGeneral, online: online),
-                const SizedBox(width: 10),
+                Avatar(name: _isGeneral ? 'general' : (peer?.name ?? key), label: peer?.displayName, v: peer?.avatarV ?? 0, size: 40, group: _isGeneral),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(_title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17)),
-                      Text(
-                        _isGeneral ? 'все участники' : online ? 'в сети' : (peer != null && peer.username.isNotEmpty ? '@${peer.username}' : ''),
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.normal, color: online ? const Color(0xFF2ECC71) : null),
-                      ),
+                      Text(_title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, height: 1.2)),
+                      if (status.isNotEmpty)
+                        Text(status, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, fontWeight: FontWeight.normal, height: 1.2, color: online ? pal.accent : pal.headerSub)),
                     ],
                   ),
                 ),
@@ -377,31 +451,38 @@ class _ChatScreenState extends State<ChatScreen> {
             ),
             actions: [
               if (!_isGeneral) ...[
-                IconButton(icon: const Icon(Icons.call), tooltip: 'Позвонить', onPressed: () => app.call.startCall(peer?.name ?? key, _title, 'audio')),
-                IconButton(icon: const Icon(Icons.videocam), tooltip: 'Видеозвонок', onPressed: () => app.call.startCall(peer?.name ?? key, _title, 'video')),
+                IconBtn(icon: Icons.call_outlined, tooltip: 'Позвонить', onTap: () => app.call.startCall(peer?.name ?? key, _title, 'audio')),
+                IconBtn(icon: Icons.videocam_outlined, size: 25, tooltip: 'Видеозвонок', onTap: () => app.call.startCall(peer?.name ?? key, _title, 'video')),
               ],
             ],
           ),
-          body: Column(
-            children: [
-              Expanded(
-                child: list.isEmpty
-                    ? Center(child: Text('Сообщений пока нет', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)))
-                    : ListView.builder(
-                        reverse: true,
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                        itemCount: list.length,
-                        itemBuilder: (ctx, i) {
-                          final idx = list.length - 1 - i;
-                          final m = list[idx];
-                          final newDay = idx == 0 || !sameDay(list[idx - 1].ts, m.ts);
-                          return Column(key: ValueKey(m.id), children: [if (newDay) _dayChip(m.ts), _bubble(m)]);
-                        },
-                      ),
-              ),
-              if (_reply != null) _replyBar(),
-              SafeArea(top: false, child: Padding(padding: const EdgeInsets.fromLTRB(8, 4, 8, 6), child: _inputBar())),
-            ],
+          body: ChatBg(
+            pal: pal,
+            wallId: app.wallId,
+            patternId: app.patternId,
+            child: Column(
+              children: [
+                Expanded(
+                  child: list.isEmpty
+                      ? Center(child: Container(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6), decoration: BoxDecoration(color: const Color(0x4D000000), borderRadius: BorderRadius.circular(14)), child: const Text('Сообщений пока нет', style: TextStyle(color: Colors.white, fontSize: 13))))
+                      : ListView.builder(
+                          reverse: true,
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                          itemCount: list.length,
+                          itemBuilder: (ctx, i) {
+                            final idx = list.length - 1 - i;
+                            final m = list[idx];
+                            final prev = idx > 0 ? list[idx - 1] : null;
+                            final next = idx < list.length - 1 ? list[idx + 1] : null;
+                            final newDay = prev == null || !sameDay(prev.ts, m.ts);
+                            return Column(key: ValueKey(m.id), crossAxisAlignment: CrossAxisAlignment.stretch, children: [if (newDay) _datePill(m.ts), _bubble(m, prev, next)]);
+                          },
+                        ),
+                ),
+                if (_reply != null) _replyBar(),
+                SafeArea(top: false, child: Padding(padding: const EdgeInsets.fromLTRB(8, 6, 8, 6), child: _inputBar())),
+              ],
+            ),
           ),
         );
       },

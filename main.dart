@@ -4,6 +4,7 @@ import 'screens/auth_screen.dart';
 import 'screens/call_overlay.dart';
 import 'screens/chats_screen.dart';
 import 'state.dart';
+import 'theme.dart';
 
 final messengerKey = GlobalKey<ScaffoldMessengerState>();
 
@@ -13,11 +14,6 @@ Future<void> main() async {
   app.call.onNotice = (m) => messengerKey.currentState?.showSnackBar(SnackBar(content: Text(m)));
   runApp(const FriendsChatApp());
 }
-
-ThemeData _theme(Brightness b) => ThemeData(
-      useMaterial3: true,
-      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF6C5CE7), brightness: b),
-    );
 
 class FriendsChatApp extends StatefulWidget {
   const FriendsChatApp({super.key});
@@ -49,9 +45,8 @@ class _FriendsChatAppState extends State<FriendsChatApp> with WidgetsBindingObse
         title: 'Friends Chat',
         debugShowCheckedModeBanner: false,
         scaffoldMessengerKey: messengerKey,
-        theme: _theme(Brightness.light),
-        darkTheme: _theme(Brightness.dark),
-        themeMode: ThemeMode.system,
+        theme: buildTheme(app.pal),
+        themeMode: ThemeMode.light,
         home: app.loggedIn ? const ChatsScreen() : const AuthScreen(),
         builder: (context, child) => ListenableBuilder(
           listenable: app.call,

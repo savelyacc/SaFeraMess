@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../api.dart';
 import '../state.dart';
+import '../theme.dart';
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
@@ -121,78 +122,107 @@ class _AuthScreenState extends State<AuthScreen> {
     }
   }
 
+  InputDecoration _dec(Pal pal, String label) => InputDecoration(
+        labelText: label,
+        labelStyle: TextStyle(color: pal.textMuted),
+        floatingLabelStyle: TextStyle(color: pal.accent),
+        counterText: '',
+        contentPadding: const EdgeInsets.symmetric(vertical: 12, horizontal: 2),
+        enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: pal.border, width: 2)),
+        focusedBorder: UnderlineInputBorder(borderSide: BorderSide(color: pal.accent, width: 2)),
+      );
+
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
+    final pal = app.pal;
     final step2 = register && emailVerify && step == 2;
     final btn = !register ? 'Войти' : step2 ? 'Подтвердить' : emailVerify ? 'Получить код' : 'Зарегистрироваться';
+    final inputStyle = TextStyle(fontSize: 17, color: pal.text);
     return Scaffold(
+      backgroundColor: pal.sidebarBg,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 380),
+              constraints: const BoxConstraints(maxWidth: 340),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Icon(Icons.chat_bubble_rounded, size: 72, color: cs.primary),
-                  const SizedBox(height: 8),
-                  Text('Friends Chat', textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineMedium),
-                  const SizedBox(height: 24),
+                  Center(
+                    child: Container(
+                      width: 104,
+                      height: 104,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(32),
+                        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFA78BFA), Color(0xFF6C5CE7)]),
+                      ),
+                      child: const Icon(Icons.chat_bubble, size: 54, color: Colors.white),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Text('Friends Chat', textAlign: TextAlign.center, style: TextStyle(fontSize: 26, fontWeight: FontWeight.w600, color: pal.text)),
+                  const SizedBox(height: 18),
                   if (!step2) ...[
-                    TextField(controller: name, decoration: const InputDecoration(labelText: 'Ник', border: OutlineInputBorder()), autocorrect: false),
+                    TextField(controller: name, style: inputStyle, cursorColor: pal.accent, autocorrect: false, decoration: _dec(pal, 'Ник')),
                     const SizedBox(height: 12),
-                    TextField(controller: pass, obscureText: true, decoration: const InputDecoration(labelText: 'Пароль', border: OutlineInputBorder())),
+                    TextField(controller: pass, style: inputStyle, cursorColor: pal.accent, obscureText: true, decoration: _dec(pal, 'Пароль')),
                     if (register && emailVerify) ...[
                       const SizedBox(height: 12),
-                      TextField(
-                        controller: email,
-                        keyboardType: TextInputType.emailAddress,
-                        autocorrect: false,
-                        decoration: const InputDecoration(labelText: 'Gmail (name@gmail.com)', border: OutlineInputBorder()),
-                      ),
+                      TextField(controller: email, style: inputStyle, cursorColor: pal.accent, keyboardType: TextInputType.emailAddress, autocorrect: false, decoration: _dec(pal, 'Gmail (name@gmail.com)')),
                     ],
                     if (register && inviteReq) ...[
                       const SizedBox(height: 12),
-                      TextField(controller: invite, decoration: const InputDecoration(labelText: 'Код приглашения', border: OutlineInputBorder())),
+                      TextField(controller: invite, style: inputStyle, cursorColor: pal.accent, decoration: _dec(pal, 'Код приглашения')),
                     ],
                   ] else ...[
-                    Text('Код отправлен на $regEmail.\nПроверь входящие и «Спам».', textAlign: TextAlign.center, style: TextStyle(color: cs.onSurfaceVariant)),
+                    Text('Код отправлен на $regEmail.\nПроверь входящие и «Спам».', textAlign: TextAlign.center, style: TextStyle(color: pal.textMuted, fontSize: 14)),
                     const SizedBox(height: 12),
-                    TextField(
-                      controller: code,
-                      keyboardType: TextInputType.number,
-                      maxLength: 6,
-                      autofocus: true,
-                      decoration: const InputDecoration(labelText: 'Код из письма', border: OutlineInputBorder()),
-                    ),
+                    TextField(controller: code, style: inputStyle, cursorColor: pal.accent, keyboardType: TextInputType.number, maxLength: 6, autofocus: true, decoration: _dec(pal, 'Код из письма')),
                   ],
-                  if (error.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(error, style: TextStyle(color: cs.error), textAlign: TextAlign.center)),
-                  const SizedBox(height: 16),
-                  FilledButton(
-                    onPressed: busy ? null : _submit,
-                    style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
-                    child: busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : Text(btn),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(error, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFE53935), fontSize: 14)),
+                  ),
+                  const SizedBox(height: 4),
+                  SizedBox(
+                    height: 50,
+                    child: FilledButton(
+                      onPressed: busy ? null : _submit,
+                      style: FilledButton.styleFrom(backgroundColor: pal.accent, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+                      child: busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : Text(btn, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                    ),
                   ),
                   if (step2)
-                    TextButton(
-                      onPressed: resend > 0 || busy ? null : _resendCode,
-                      child: Text(resend > 0 ? 'Отправить код ещё раз через $resend с' : 'Отправить код ещё раз'),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 14),
+                      child: GestureDetector(
+                        onTap: resend > 0 || busy ? null : _resendCode,
+                        child: Text(resend > 0 ? 'Отправить код ещё раз через $resend с' : 'Отправить код ещё раз', textAlign: TextAlign.center, style: TextStyle(fontSize: 15, color: resend > 0 ? pal.textMuted : pal.accent)),
+                      ),
                     ),
-                  TextButton(
-                    onPressed: busy
-                        ? null
-                        : () => setState(() {
-                              register = !register;
-                              step = 1;
-                              error = '';
-                              _t?.cancel();
-                            }),
-                    child: Text(register ? 'Уже есть аккаунт? Войти' : 'Нет аккаунта? Зарегистрироваться'),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 18),
+                    child: GestureDetector(
+                      onTap: busy
+                          ? null
+                          : () => setState(() {
+                                register = !register;
+                                step = 1;
+                                error = '';
+                                _t?.cancel();
+                              }),
+                      child: Text(register ? 'Уже есть аккаунт? Войти' : 'Нет аккаунта? Зарегистрироваться', textAlign: TextAlign.center, style: TextStyle(fontSize: 15, color: pal.accent)),
+                    ),
                   ),
-                  TextButton(onPressed: _editServer, child: Text('Сервер: ${Uri.tryParse(app.api.base)?.host ?? app.api.base}', style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12))),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 14),
+                    child: GestureDetector(
+                      onTap: _editServer,
+                      child: Text('Сервер: ${Uri.tryParse(app.api.base)?.host ?? app.api.base}', textAlign: TextAlign.center, style: TextStyle(color: pal.textMuted, fontSize: 12)),
+                    ),
+                  ),
                 ],
               ),
             ),

@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'api.dart';
 import 'call.dart';
 import 'models.dart';
+import 'theme.dart';
 
 final app = AppState();
 
@@ -25,6 +26,27 @@ class AppState extends ChangeNotifier {
   final Map<String, int> unread = {};
   final Map<String, int> lastTs = {};
   Set<String> online = {};
+
+  // оформление (как на сайте: chat_theme / chat_wall / chat_pattern)
+  String themeId = 'light', wallId = 'none', patternId = 'none';
+  Pal get pal => palettes.firstWhere((p) => p.id == themeId, orElse: () => palLight);
+  Future<void> setTheme(String v) async {
+    themeId = v;
+    await _p?.setString('chat_theme', v);
+    notifyListeners();
+  }
+
+  Future<void> setWall(String v) async {
+    wallId = v;
+    await _p?.setString('chat_wall', v);
+    notifyListeners();
+  }
+
+  Future<void> setPattern(String v) async {
+    patternId = v;
+    await _p?.setString('chat_pattern', v);
+    notifyListeners();
+  }
   String? openKey;
 
   EventStream? _es;
@@ -39,6 +61,9 @@ class AppState extends ChangeNotifier {
     api.base = _p!.getString('server') ?? defaultServer;
     api.token = _p!.getString('token');
     me = _p!.getString('name');
+    themeId = _p!.getString('chat_theme') ?? 'light';
+    wallId = _p!.getString('chat_wall') ?? 'none';
+    patternId = _p!.getString('chat_pattern') ?? 'none';
     api.onUnauthorized = () => logout();
     await call.init();
     if (loggedIn) _start();

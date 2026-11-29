@@ -80,7 +80,7 @@ class _VoiceBubbleState extends State<VoiceBubble> {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
+    final pal = app.pal;
     final totalSec = (_total?.inMilliseconds ?? widget.media.dur * 1000) / 1000.0;
     final frac = totalSec > 0 ? (_pos.inMilliseconds / 1000.0 / totalSec).clamp(0.0, 1.0) : 0.0;
     final wave = widget.media.wave.isNotEmpty ? widget.media.wave : List<int>.generate(32, (i) => 25 + (i * 37 % 55));
@@ -95,8 +95,8 @@ class _VoiceBubbleState extends State<VoiceBubble> {
             child: Container(
               width: 40,
               height: 40,
-              decoration: BoxDecoration(color: cs.primary, shape: BoxShape.circle),
-              child: Icon(_playing ? Icons.pause : Icons.play_arrow, color: cs.onPrimary),
+              decoration: BoxDecoration(color: pal.accent, shape: BoxShape.circle),
+              child: Icon(_playing ? Icons.pause : Icons.play_arrow, color: Colors.white),
             ),
           ),
           const SizedBox(width: 8),
@@ -116,7 +116,7 @@ class _VoiceBubbleState extends State<VoiceBubble> {
                               width: 3,
                               height: 4 + wave[i] / 100 * 22,
                               decoration: BoxDecoration(
-                                color: (i / wave.length) <= frac ? cs.primary : cs.onSurface.withOpacity(.28),
+                                color: (i / wave.length) <= frac ? pal.accent : pal.textMuted.withAlpha(90),
                                 borderRadius: BorderRadius.circular(2),
                               ),
                             ),
@@ -125,7 +125,7 @@ class _VoiceBubbleState extends State<VoiceBubble> {
                     ],
                   ),
                 ),
-                Text(fmtDur(shown), style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+                Text(fmtDur(shown), style: TextStyle(fontSize: 12, color: pal.textMuted)),
               ],
             ),
           ),
